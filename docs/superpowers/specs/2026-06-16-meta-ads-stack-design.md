@@ -34,6 +34,7 @@ demo video.
 | Audience / distribution | AIML-branded public repo + demo video + keyword DM CTA |
 | Strategy-intel refresh | On-demand at build time (fresh scrape per build, no persisted playbook cron) |
 | Operator sources | Curated seed list + auto-rank (Felo impressions + search) |
+| claude-ads (6k★ audit repo) | Integrate as a 6th skill (`ad-audit`) that wraps its checks and feeds the build; also the video contrast beat |
 
 ## Goals
 
@@ -51,9 +52,14 @@ demo video.
   the media buyer." The product is skills, the engine is Claude Code + the Meta MCP.
 - A persisted/versioned playbook artifact (strategy-intel is on-demand per build).
 
-## Architecture — 5 skills + 1 cron template + connection layer
+## Architecture — 6 skills + 1 cron template + connection layer
 
 ```
+                ┌─────────────────────┐
+                │      ad-audit        │  (optional, runs first / periodically)
+                │  (wraps claude-ads)  │  250+ checks → findings feed the build
+                └──────────┬──────────┘
+                           ▼ findings
                 ┌─────────────────────┐
                 │  ad-creative-engine  │  Ad Library scrape → offer angles →
                 │  (creatives)         │  copy/CTA → static creatives (you approve)
@@ -80,6 +86,17 @@ demo video.
                 │  (human-gated write) │  (pause loser / duplicate+scale winner)
                 └─────────────────────┘
 ```
+
+### 0. `ad-audit` (optional, runs first or periodically)
+- **Does:** Wrap `AgriciDaniel/claude-ads` (6k★, 250+ checks) to run a deep point-in-time
+  audit of an existing account/campaign — structure mistakes, account hygiene, wasted
+  spend, pixel/setup gaps. Output its findings as structured input to `strategy-intel`
+  (so the proposed structure avoids known mistakes) and `campaign-builder` (so the build
+  starts clean). Also runs standalone as a periodic health-check.
+- **Depends on:** `AgriciDaniel/claude-ads` (their repo/skill), Meta MCP read or exports.
+- **Altitude:** diagnosis only ("what's wrong"); it never writes. Our stack closes the
+  loop it leaves open — that contrast is the video's positioning beat.
+- **Gate:** none (read-only). Its findings are advisory into the build steps.
 
 ### 1. `ad-creative-engine`
 - **Does:** Search Meta Ad Library (`ads_library_search`) for the niche/competitors,
@@ -151,6 +168,7 @@ demo video.
 
 ## Control flow (happy path)
 1. Operator: "build a campaign for <offer> at <budget>."
+1a. (optional) `ad-audit` → if an account exists, run the 250+ checks → findings feed steps 3-4.
 2. `ad-creative-engine` → creatives → **human approves**.
 3. `strategy-intel` → fresh current structure proposal → **human approves**.
 4. `campaign-builder` → 3-tier built PAUSED → read-back verify → **human activates**.
@@ -158,9 +176,12 @@ demo video.
 6. Operator approves actions → `ad-optimizer` executes.
 
 ## Phase 2 — Content (after the setup works)
-- Demo video built on the REAL stack. Spine: Ad Library scrape → creative → current
-  structure pulled from top operators → 3-tier build → cron watchdog flags a loser →
-  you approve the kill → it acts.
+- Demo video built on the REAL stack. Spine: (optional cold-open audit via the famous
+  claude-ads) → Ad Library scrape → creative → current structure pulled from top
+  operators → 3-tier build → cron watchdog flags a loser → you approve the kill → it acts.
+- Positioning beat: "claude-ads (6k★) audits brilliantly and hands you a to-do list you
+  still execute by hand. My stack wraps that audit AND closes the loop." Credits it, rides
+  its popularity, lands the "no agency in the middle" point.
 - Keyword DM CTA delivers the repo + setup guide (same mechanic as the SEO Stack DM guide).
 - AIML branding and follow CTA.
 
@@ -172,6 +193,9 @@ demo video.
 - Genericizing ZippyScale-private skills (IDs, India-education templates) → strip all
   private IDs; ship neutral templates.
 - Ad Library "running long = working" is a proxy, not truth → label it as a heuristic.
+- `ad-audit` adds an external dependency on `AgriciDaniel/claude-ads` → keep it optional;
+  the stack must build and run with `ad-audit` absent. Pin/vendor their checks if their
+  repo changes.
 
 ## Success criteria
 - A fresh clone, on a clean Meta account, can go scrape → creative → 3-tier build →
