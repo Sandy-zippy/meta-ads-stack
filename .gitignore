@@ -1,0 +1,9 @@
+# secrets & local config
+config/accounts.yaml
+.env
+*.token
+# runtime
+audit-log.jsonl
+*.log
+__pycache__/
+.DS_Store

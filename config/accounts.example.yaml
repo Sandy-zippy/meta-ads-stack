@@ -1,0 +1,20 @@
+# Copy to config/accounts.yaml and fill in. Never commit accounts.yaml.
+account:
+  ad_account_id: "act_XXXXXXXXXX"   # Meta ad account
+  page_id: "XXXXXXXXXX"             # Facebook Page backing the ads
+  pixel_id: "XXXXXXXXXX"
+  currency: "INR"
+  business_hours: { tz: "Asia/Kolkata", start: 9, end: 21 }  # writes only allowed in-window
+targets:
+  optimization_event: "Lead"       # what Meta optimizes toward
+  target_cpl: 500                   # in account currency units
+  test_budget_per_adset: 600       # ABO testing daily budget
+  scale_budget_start: 3000         # CBO scale starting daily budget
+geo:
+  location_types: ["home", "recent"]
+  radius_km: 20
+  advantage_audience: 0
+reporting:
+  email: "you@example.com"
+intel:
+  seed_operators_file: "skills/strategy-intel/references/seed-operators.md"
